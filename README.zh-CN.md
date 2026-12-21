@@ -5,6 +5,7 @@
 **面向 Web3、智能合约、全栈 dApp 与 DevOps 的生产级 AI Agent Skills 合集。**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/Version-v2.0-emerald.svg)](#技能列表)
 [![Skills](https://img.shields.io/badge/Skills-4-blueviolet.svg)](#技能列表)
 [![Works With](https://img.shields.io/badge/Agents-Claude%20Code%20%7C%20Cursor%20%7C%20Codex%20%7C%20Antigravity-black.svg)](#一行命令安装)
 

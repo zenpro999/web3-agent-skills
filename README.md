@@ -5,6 +5,7 @@
 **Production-grade AI Agent Skills for Web3, Smart Contracts, Full-Stack dApps & DevOps.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/Version-v2.0-emerald.svg)](#skill-catalog)
 [![Skills](https://img.shields.io/badge/Skills-4-blueviolet.svg)](#skill-catalog)
 [![Works With](https://img.shields.io/badge/Agents-Claude%20Code%20%7C%20Cursor%20%7C%20Codex%20%7C%20Antigravity-black.svg)](#quick-install)
 

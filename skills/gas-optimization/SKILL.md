@@ -1,35 +1,86 @@
 ---
 name: gas-optimization
-description: Analyze and optimize Solidity smart contracts for EVM gas efficiency without sacrificing readability or security.
+description: Profile and optimize Solidity smart contracts for EVM gas efficiency using Foundry gas snapshots, storage packing, calldata, custom errors, and safe unchecked loops.
 ---
 
-# EVM Gas Optimization
+# EVM Gas Optimization (v2.0)
 
 Use this skill when profiling or optimizing Solidity contracts for deployment cost and runtime gas usage.
 
-## Rules of Engagement
+## 1. Benchmark First (Never Guess)
 
-- **Security first**: Never introduce unchecked math or assembly that compromises invariants.
-- **Measure before and after**: Always benchmark with `forge test --gas-report` or `forge snapshot`.
+```bash
+# Generate baseline gas snapshot
+forge snapshot --snap .gas-snapshot
 
-## Optimization Checklist
+# Compare gas diff after optimization
+forge snapshot --diff .gas-snapshot
 
-1. **Storage Layout & Packing**
-   - Pack state variables smaller than 32 bytes (`uint128`, `uint64`, `address`, `bool`) into contiguous slots.
-   - Cache storage reads in memory inside loops (`SSTORE` / `SLOAD` avoidance).
-   - Use `constant` and `immutable` for values known at compile or deploy time.
+# Detailed per-function gas report
+forge test --gas-report
+```
 
-2. **Calldata & Memory**
-   - Use `calldata` instead of `memory` for read-only external function array/struct parameters.
-   - Avoid unnecessary memory copies when passing structs to internal helpers.
+> **Rule**: Security always beats micro-optimizations. Never introduce `unchecked` or inline assembly that breaks invariants.
 
-3. **Custom Errors & Revert Strings**
-   - Replace `require(cond, "long string")` with `custom errors` (`error Unauthorized();`).
+## 2. High-ROI Optimization Patterns
 
-4. **Loops & Arithmetic**
-   - Cache array `.length` outside loops.
-   - Use `unchecked { ++i; }` for bounded loop counters where overflow is impossible.
-   - Prefer `!= 0` over `> 0` for unsigned integers in hot paths.
+### A. Storage Slot Packing (Saves ~20,000 gas per eliminated `SSTORE`)
 
-5. **Output Format**
-   Present a table comparing **Location**, **Optimization**, **Estimated Gas Saved**, and **Safety Impact**.
+```solidity
+// BAD: 3 storage slots (96 bytes)
+struct Position {
+    uint256 amount;     // slot 0
+    uint64 updatedAt;   // slot 1
+    address owner;      // slot 2
+    bool isActive;      // slot 2
+}
+
+// GOOD: 2 storage slots (64 bytes)
+struct Position {
+    uint256 amount;     // slot 0 (32 bytes)
+    address owner;      // slot 1 (20 bytes)
+    uint64 updatedAt;   // slot 1 (8 bytes)
+    bool isActive;      // slot 1 (1 byte)
+}
+```
+
+### B. Custom Errors vs. Revert Strings
+
+```solidity
+// BAD: Stores ASCII string in bytecode + memory allocation on revert
+require(msg.sender == owner, "Vault: caller is not the owner");
+
+// GOOD: 4-byte selector only
+error Unauthorized();
+if (msg.sender != owner) revert Unauthorized();
+```
+
+### C. Cache Storage & Array Length in Loops
+
+```solidity
+// BAD: Repeated SLOAD on every iteration
+for (uint256 i = 0; i < users.length; i++) {
+    total += balances[users[i]];
+}
+
+// GOOD: Cache length + calldata + unchecked increment
+uint256 len = users.length;
+uint256 sum;
+for (uint256 i; i < len; ) {
+    sum += balances[users[i]];
+    unchecked { ++i; }
+}
+```
+
+### D. Calldata, Constants & Immutables
+
+- Use `calldata` instead of `memory` for read-only `external` array/struct parameters.
+- Mark compile-time values `constant` and constructor-set values `immutable` (embedded in bytecode, zero `SLOAD`).
+
+## 3. Output Format
+
+Always present a summary table after optimization:
+
+| Location | Optimization | Before (gas) | After (gas) | Delta | Safety Impact |
+| --- | --- | --- | --- | --- | --- |
+| `Vault.sol#L18` | Pack `Position` struct | 68,420 | 48,210 | -20,210 | None |
